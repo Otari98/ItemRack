@@ -5,6 +5,7 @@
 ItemRack_Users = {} -- per-user bar settings (position, orientation, scale, locked status, bar contents)
 
 ItemRack_Settings = {			-- These settings are for all users:
+	TooltipAddSetsLine = "ON",	-- whether tooltip shows sets that contain currently displayed item
 	TooltipFollow = "OFF",		-- whether tooltip shows at pointer or default position
 	CooldownNumbers = "OFF",	-- whether cooldowns show a number overlay
 	Soulbound = "OFF",			-- whether menu limits items to soulbound only
@@ -173,6 +174,7 @@ ItemRack.OptInfo = {
 	["ItemRack_ShowCloakText" ] = { text="Cloak", type="Label" },
 	["ItemRack_Opt_SetLabels"] = { text=ItemRackText.OPT_SETLABELS_TEXT, tooltip=ItemRackText.OPT_SETLABELS_TOOLTIP, info="SetLabels" },
 	["ItemRack_Opt_AutoToggle"] = { text=ItemRackText.OPT_AUTOTOGGLE_TEXT, tooltip=ItemRackText.OPT_AUTOTOGGLE_TOOLTIP, info="AutoToggle" },
+    ["ItemRack_Opt_TooltipAddSetsLine"] = { text=ItemRackText.OPT_ADDSETSLINE_TEXT, tooltip=ItemRackText.OPT_ADDSETSLINE_TOOLTIP, info="TooltipAddSetsLine" },
 }
 
 -- numerically indexed list of options for scrollable options window
@@ -197,7 +199,8 @@ ItemRack.OptScroll = {
 	{ idx="ItemRack_Opt_RightClick" },
 	{ idx="ItemRack_Opt_FlipMenu" },
 	{ idx="ItemRack_Opt_RotateMenu" },
-	{ idx="ItemRack_Opt_FlipBar" }
+	{ idx="ItemRack_Opt_FlipBar" },
+    { idx="ItemRack_Opt_TooltipAddSetsLine" },
 }
 
 -- paperdoll_slot=frame name of the slot on the paperdoll frame (for alt+click purposes)
@@ -1115,6 +1118,7 @@ local function initialize_data()
 	ItemRack_Settings.BigCooldown = ItemRack_Settings.BigCooldown or "OFF" -- 1.9
 	ItemRack_Settings.SetLabels = ItemRack_Settings.SetLabels or "ON" -- 1.91
 	ItemRack_Settings.AutoToggle = ItemRack_Settings.AutoToggle or "OFF" -- 1.91
+    ItemRack_Settings.TooltipAddSetsLine = ItemRack_Settings.TooltipAddSetsLine or "ON"
 
 	local _,class = UnitClass("player")
 	if class=="WARRIOR" or class=="ROGUE" or class=="HUNTER" then
@@ -1321,17 +1325,16 @@ function ItemRack_OnEvent(event)
 		ItemRack_InitializeKeyBindings() -- create key bindings for this user
 		initialize_display()
 
-		this:RegisterEvent("UNIT_INVENTORY_CHANGED")
-		this:RegisterEvent("UPDATE_BINDINGS")
-		this:RegisterEvent("BAG_UPDATE")
-		this:RegisterEvent("PLAYERBANKSLOTS_CHANGED")
+        ItemRackFrame:RegisterEvent("UNIT_INVENTORY_CHANGED")
+        ItemRackFrame:RegisterEvent("UPDATE_BINDINGS")
+        ItemRackFrame:RegisterEvent("BAG_UPDATE")
+        ItemRackFrame:RegisterEvent("PLAYERBANKSLOTS_CHANGED")
+        ItemRackFrame:RegisterEvent("BANKFRAME_OPENED")
+        ItemRackFrame:RegisterEvent("BANKFRAME_CLOSED")
 
 		RackFrame:RegisterEvent("PLAYER_REGEN_ENABLED") -- leaving combat
 		RackFrame:RegisterEvent("PLAYER_UNGHOST") -- leaving ghost
 		RackFrame:RegisterEvent("PLAYER_ALIVE") -- leaving death
-
-		this:RegisterEvent("BANKFRAME_OPENED")
-		this:RegisterEvent("BANKFRAME_CLOSED")
 
 		if not ItemRack_Settings.Minimap then
 			ItemRack_Settings.Minimap = {}
@@ -3975,6 +3978,8 @@ function Rack.Initialize()
 		Rack_User = {}
 		Rack.ConvertOldSets()
 	end
+
+    Rack.user = user
 
 	if not Rack_User[user] then
 		Rack_User[user] = { Sets={}, CurrentSet=nil }
